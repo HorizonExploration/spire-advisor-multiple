@@ -199,6 +199,17 @@ public sealed class FrameSource
     /// <summary>Encodes an OBS frame; the bytes are copied (the encoder reuses its buffer).</summary>
     public byte[] Encode(Decision d, int episodeId, int stepId, int autoSteps)
     {
+        int nSeats = d.Episode?.Run?.Players.Count ?? 1;
+        if (nSeats > 1)
+        {
+            Encoder.Options.ViewMode = 1;
+            Encoder.Options.ViewSeat = d.ActingSeat >= 0 && d.ActingSeat < nSeats ? d.ActingSeat : 0;
+        }
+        else
+        {
+            Encoder.Options.ViewMode = 0;
+            Encoder.Options.ViewSeat = -1;
+        }
         if (!DrawKnowledgeTracker.IsFullyInstalled)
         {
             Encoder.Options.KnownDrawPositions = false;

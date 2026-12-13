@@ -3,6 +3,7 @@ using System.Linq;
 using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using Godot;
+using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Characters;
 using MegaCrit.Sts2.Core.Nodes;
@@ -161,19 +162,25 @@ public sealed class AutoPlay
         // Always remember the player's actual mode, character, ascension & rotating Dread flag even before F10 Auto-Play
         // is turned on, so Auto-Restart ("AUTO" / -1) seamlessly continues the same mode, character & ascension after game over.
         RunState? observedRun = RunManager.Instance.DebugOnlyGetState();
-        if (observedRun != null && observedRun.Players.Count > 0)
+        if (Scanner.TryResolveLocalPlayer(observedRun, out Player? localPlayer, out _) && localPlayer != null)
         {
-            string? entry = observedRun.Players[0].Character?.Id.Entry;
+            string? entry = localPlayer.Character?.Id.Entry;
             if (!string.IsNullOrWhiteSpace(entry))
             {
                 _lastRunCharacter = entry.ToUpperInvariant();
             }
-            _lastRunAscension = Math.Clamp(observedRun.AscensionLevel, 0, 10);
+            _lastRunAscension = Math.Clamp(observedRun!.AscensionLevel, 0, 10);
             if (observedRun.GameMode != GameMode.None)
             {
                 _lastRunGameMode = observedRun.GameMode;
             }
-            _lastRunRotatingDread = observedRun.Players[0].ExtraFields?.IsPlayingRotatingCharacter ?? false;
+            _lastRunRotatingDread = localPlayer.ExtraFields?.IsPlayingRotatingCharacter ?? false;
+        }
+
+        if (observedRun != null && observedRun.Players.Count > 1)
+        {
+            ResetPending();
+            return;
         }
 
         if (!Enabled)
