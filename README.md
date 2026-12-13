@@ -6,6 +6,31 @@
 
 ---
 
+## Multiplayer Adaptation (Fork) / 多人模式适配说明
+
+> 本分支仓库基于原项目 [YuuLuo/spire-advisor](https://github.com/YuuLuo/spire-advisor)（`v1.9.0` / STS2 `v0.115.0`）进行**多人联机模式（仅本机建议）**适配修改，在完整保留单人模式全部功能的基础上，支持在多人对局中为本地玩家提供实时 AI 决策建议，同时保留游戏原版的多人手动操作流程。
+>
+> This fork builds on upstream [YuuLuo/spire-advisor](https://github.com/YuuLuo/spire-advisor) (`v1.9.0` / STS2 `v0.115.0`) to add **local-player-only AI advice for multiplayer runs**, preserving vanilla manual co-op controls and full single-player parity.
+
+- **v1 已支持特性 / Supported in v1**：
+  - **多人模式实时 AI 建议与高亮**：进入多人对局后启用实时 AI HUD（显示 `[多人建议]` / `[Co-op]` 标识）、顶栏实时胜率、出牌顺序、攻击目标、药水使用推荐及 Top-K 画面高亮框。
+  - **本地玩家自动识别与自动选模**：通过 `LocalContext.GetMe` / `LocalContext.NetId` 自动锁定本地玩家席位 `actingSeat`，并在后端推理时自动识别本地角色、热切换对应的 6 角色模型。
+  - **公平视角多席位观测编码**：多人局自动切换为 `SEAT` 视角（`ViewMode = 1`, `ViewSeat = localSeat`），编码自身完整状态、敌人状态及队友公开状态（单人局保持 `ViewMode = 0` 不变）。
+  - **联机回合联动**：队友出牌或公开状态变化时自动重新推理刷新建议；本地玩家点击结束回合后（`ReadyToEndTurn`），暂停推荐并显示「已结束回合（等待队友）」，避免状态不同步。
+  - **本地操作日志隔离**：`InputLog` 仅记录本地 `LocalContext.NetId` 的操作，过滤队友动作。
+- **首版在多人模式中暂关闭 / Disabled in Multiplayer v1**（单人模式不受影响）：
+  - 关闭 `F9` 单步辅助点击、`F10` 自动爬塔（及设置面板中的自动爬塔开关），以及自动地图/事件/领奖/结束回合操作。
+- **核心改动文件 / Modified Files**：
+  - `mod/Shim/RunContext.cs`：实现多席位 `SeatScreen` / `SeatStatusBits` 接口。
+  - `mod/src/Decisions/Scanner.cs`：移除 `Players.Count != 1` 拦截，新增 `TryResolveLocalPlayer` 并透传 `localSeat`。
+  - `mod/src/Decisions/Rooms.cs`：支持多人战斗全席位状态枚举（仅枚举本地席位合法动作）与房间/奖励 `actingSeat` 透传。
+  - `mod/src/Advisor/FrameSource.cs`：多人局切换 `ViewMode = 1` 与 `ViewSeat = d.ActingSeat`。
+  - `mod/src/Advisor/Advisor.cs`：开放多人运行循环与角色识别，新增联机状态文案并强制禁用多人 `F9`/`F10` 自动化。
+  - `mod/src/Game/AutoPlay.cs`：使用本地玩家识别并在多人对局中直接熔断跳过自动执行。
+  - `mod/src/Game/InputLog.cs`：按 `LocalContext.NetId` 过滤非本地动作。
+
+---
+
 ## What's New in v1.9.0 / v1.9.0 更新亮点
 
 - **Slay the Spire 2 `v0.115.0` Adaptation / 全面适配官方 `v0.115.0`**：
