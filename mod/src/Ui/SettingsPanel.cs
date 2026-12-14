@@ -348,6 +348,11 @@ public sealed class SettingsPanel : IDisposable
             v => { _cfg.ShowTopbarWinrate = v; NotifyChanged(immediateSave: true); },
             expand: false);
 
+        AddTogglePill(toggleFlow, zh ? "多人只读建议(实验)" : "Co-op Advice (Exp.)",
+            () => _cfg.MultiplayerAdvisorEnabled,
+            v => { _cfg.MultiplayerAdvisorEnabled = v; NotifyChanged(immediateSave: true); },
+            expand: false);
+
         if (_server != null)
         {
             HFlowContainer srvRow = new HFlowContainer { MouseFilter = Control.MouseFilterEnum.Ignore };

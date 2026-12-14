@@ -221,6 +221,7 @@ public sealed class AdvisorLoop : IDisposable
             _topBarWinRate.Enabled = _cfg.ShowTopbarWinrate;
             _topBarWinRate.Sync(IsInActiveRun());
             _lastMarked = -1;
+            _nextScan = 0;
             RefreshBackgroundGuard();
             Render();
         };
@@ -288,7 +289,9 @@ public sealed class AdvisorLoop : IDisposable
         {
             if (_shownState == ScanState.Multiplayer)
             {
-                _hud.SetStatus(Labels.Chinese ? "多人对局：暂不支持" : "multiplayer run: not supported");
+                _hud.SetStatus(Labels.Chinese
+                    ? $"多人对局：只读建议未开启（按 {_cfg.SettingsKey} 开启实验性多人建议）"
+                    : $"multiplayer run: read-only advice OFF (enable in {_cfg.SettingsKey} Settings)");
             }
             else if (!_client.Connected)
             {
@@ -319,13 +322,7 @@ public sealed class AdvisorLoop : IDisposable
 
     private bool IsInActiveRun()
     {
-        RunManager? rm = RunManager.Instance;
-        if (rm == null || !rm.IsInProgress)
-        {
-            return false;
-        }
-        RunState? state = rm.DebugOnlyGetState();
-        return state != null && state.Players.Count >= 1;
+        return IsInSoloRun() || (IsInMultiplayerRun() && _cfg.MultiplayerAdvisorEnabled);
     }
 
     private bool IsInMultiplayerRun()
@@ -1115,7 +1112,7 @@ public sealed class AdvisorLoop : IDisposable
     private void Step(double nowMs)
     {
         ScanGeneration++;
-        ScanResult r = _scanner.Scan();
+        ScanResult r = _scanner.Scan(_cfg.MultiplayerAdvisorEnabled);
         LastScan = r;
         if (r.State is ScanState.NoRun or ScanState.Multiplayer)
         {
@@ -1123,7 +1120,9 @@ public sealed class AdvisorLoop : IDisposable
             _shownState = r.State;
             if (r.State == ScanState.Multiplayer)
             {
-                _hud.SetStatus(Labels.Chinese ? "多人对局：暂不支持" : "multiplayer run: not supported");
+                _hud.SetStatus(Labels.Chinese
+                    ? $"多人对局：只读建议未开启（按 {_cfg.SettingsKey} 开启实验性多人建议）"
+                    : $"multiplayer run: read-only advice OFF (enable in {_cfg.SettingsKey} Settings)");
                 _hud.SetQuickActions(null);
             }
             else if (!_client.Connected)
@@ -1660,7 +1659,7 @@ public sealed class AdvisorLoop : IDisposable
             }
         }
         string mpPrefix = IsInMultiplayerRun()
-            ? (Labels.Chinese ? "[多人建议] " : "[Co-op] ")
+            ? (Labels.Chinese ? "[多人参考] " : "[Co-op est.] ")
             : "";
         string modePrefix = string.Equals(_liveSelectionMode, "manual", StringComparison.OrdinalIgnoreCase)
             ? (Labels.Chinese ? "[手动] " : "[Pin] ")
@@ -1863,7 +1862,7 @@ public sealed class AdvisorLoop : IDisposable
     {
         bool zh = Labels.Chinese;
         RunState? run = d.Episode?.Run;
-        string mp = run != null && run.Players.Count > 1 ? (zh ? " · 多人建议" : " · co-op") : "";
+        string mp = run != null && run.Players.Count > 1 ? (zh ? " · 多人参考" : " · co-op est.") : "";
         string floor = run == null ? "" : (zh ? $" · 第{run.CurrentActIndex + 1}幕 {run.TotalFloor}层" : $" · act {run.CurrentActIndex + 1} floor {run.TotalFloor}");
         if (d.Context is CombatContext cc && cc.State != null)
         {

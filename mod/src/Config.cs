@@ -113,6 +113,9 @@ public sealed class Config
     [JsonPropertyName("hud_collapsed")] public bool HudCollapsed { get; set; } = false;
     [JsonPropertyName("show_topbar_winrate")] public bool ShowTopbarWinrate { get; set; } = true;
 
+    // ---- Experimental Read-Only Multiplayer Advice (OFF by default; F9/F10 always disabled in multiplayer) ----
+    [JsonPropertyName("multiplayer_advisor_enabled")] public bool MultiplayerAdvisorEnabled { get; set; } = false;
+
     private static readonly JsonSerializerOptions Json = new JsonSerializerOptions { WriteIndented = true };
 
     public static string NormalizeLanguage(string? lang)
@@ -282,6 +285,7 @@ public sealed class Config
         HighlightTopK = d.HighlightTopK;
         AssistClickEnabled = d.AssistClickEnabled;
         ShowTopbarWinrate = d.ShowTopbarWinrate;
+        MultiplayerAdvisorEnabled = d.MultiplayerAdvisorEnabled;
         AutoplayAutoRestart = d.AutoplayAutoRestart;
         AutoplayGameMode = d.AutoplayGameMode;
         AutoplayCharacter = d.AutoplayCharacter;

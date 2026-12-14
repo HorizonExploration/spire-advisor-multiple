@@ -229,7 +229,7 @@ public sealed class Scanner
         return false;
     }
 
-    public ScanResult Scan()
+    public ScanResult Scan(bool allowMultiplayer = false)
     {
         ScanResult r = _result;
         r.AutoIndex = -1;
@@ -261,6 +261,11 @@ public sealed class Scanner
         if (run.Players.Count == 0)
         {
             r.State = ScanState.NoRun;
+            return r;
+        }
+        if (run.Players.Count > 1 && !allowMultiplayer)
+        {
+            r.State = ScanState.Multiplayer;
             return r;
         }
         if (rm.HasRunEnded || NOverlayStack.Instance?.Peek() is NGameOverScreen)

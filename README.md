@@ -13,7 +13,8 @@
 > This fork builds on upstream [YuuLuo/spire-advisor](https://github.com/YuuLuo/spire-advisor) (`v1.9.0` / STS2 `v0.115.0`) to add **local-player-only AI advice for multiplayer runs**, preserving vanilla manual co-op controls and full single-player parity.
 
 - **v1 已支持特性 / Supported in v1**：
-  - **多人模式实时 AI 建议与高亮**：进入多人对局后启用实时 AI HUD（显示 `[多人建议]` / `[Co-op]` 标识）、顶栏实时胜率、出牌顺序、攻击目标、药水使用推荐及 Top-K 画面高亮框。
+  - **默认关闭的实验性开关（Opt-in）**：新增配置 `multiplayer_advisor_enabled`（默认 `false`），可在 `F11` 设置面板开启「**多人只读建议(实验)** / **Co-op Advice (Exp.)**」；未开启时多人局保持原版提示并引导至 `F11` 开启。
+  - **多人模式实时 AI 建议与高亮**：开启开关并进入多人对局后启用实时 AI HUD（显示 `[多人参考]` / `[Co-op est.]` 标识）、顶栏实时胜率、出牌顺序、攻击目标、药水使用推荐及 Top-K 画面高亮框。
   - **本地玩家自动识别与自动选模**：通过 `LocalContext.GetMe` / `LocalContext.NetId` 自动锁定本地玩家席位 `actingSeat`，并在后端推理时自动识别本地角色、热切换对应的 6 角色模型。
   - **公平视角多席位观测编码**：多人局自动切换为 `SEAT` 视角（`ViewMode = 1`, `ViewSeat = localSeat`），编码自身完整状态、敌人状态及队友公开状态（单人局保持 `ViewMode = 0` 不变）。
   - **联机回合联动**：队友出牌或公开状态变化时自动重新推理刷新建议；本地玩家点击结束回合后（`ReadyToEndTurn`），暂停推荐并显示「已结束回合（等待队友）」，避免状态不同步。
@@ -22,10 +23,11 @@
   - 关闭 `F9` 单步辅助点击、`F10` 自动爬塔（及设置面板中的自动爬塔开关），以及自动地图/事件/领奖/结束回合操作。
 - **核心改动文件 / Modified Files**：
   - `mod/Shim/RunContext.cs`：实现多席位 `SeatScreen` / `SeatStatusBits` 接口。
-  - `mod/src/Decisions/Scanner.cs`：移除 `Players.Count != 1` 拦截，新增 `TryResolveLocalPlayer` 并透传 `localSeat`。
+  - `mod/src/Config.cs`、`mod/src/Ui/SettingsPanel.cs`：新增 `multiplayer_advisor_enabled`（默认 `false`）配置项与 `F11` 设置面板开关。
+  - `mod/src/Decisions/Scanner.cs`：受 `multiplayer_advisor_enabled` 门控放行多人局，新增 `TryResolveLocalPlayer` 并透传 `localSeat`。
   - `mod/src/Decisions/Rooms.cs`：支持多人战斗全席位状态枚举（仅枚举本地席位合法动作）与房间/奖励 `actingSeat` 透传。
   - `mod/src/Advisor/FrameSource.cs`：多人局切换 `ViewMode = 1` 与 `ViewSeat = d.ActingSeat`。
-  - `mod/src/Advisor/Advisor.cs`：开放多人运行循环与角色识别，新增联机状态文案并强制禁用多人 `F9`/`F10` 自动化。
+  - `mod/src/Advisor/Advisor.cs`：受开关控制开放多人运行循环与角色识别，新增联机状态文案并强制禁用多人 `F9`/`F10` 自动化。
   - `mod/src/Game/AutoPlay.cs`：使用本地玩家识别并在多人对局中直接熔断跳过自动执行。
   - `mod/src/Game/InputLog.cs`：按 `LocalContext.NetId` 过滤非本地动作。
 
@@ -212,6 +214,7 @@ Most timing & behavior settings can be adjusted live in-game via **`F11`** (or t
 | `hud_scale` / `hud_x` / `hud_y` / `start_visible` / `start_detailed` / `hud_collapsed` | `1.0` / `-1` / `132` / `true` / `false` / `false` | HUD scale (`0.65–1.80`), position, and initial / collapsed mini-pill state |
 | `highlight_key` / `detail_key` / `toggle_key` / `assist_key` / `autoplay_key` / `settings_key` | `F6` / `F7` / `F8` / `F9` / `F10` / `F11` | Hotkeys (Godot `Key` names) |
 | `highlight_enabled` / `highlight_top_k` | `true` / `3` | On-screen UI highlight toggle & count |
+| `multiplayer_advisor_enabled` | `false` | Opt-in experimental read-only advice in multiplayer (`F9`/`F10` stay disabled) |
 | `assist_click_enabled` | `false` | Opt-in gate for `F9` single-step assist click |
 | `autoplay_enabled` | `false` | Start with auto-play enabled (`F10` toggles live) |
 | `autoplay_auto_restart` | `false` | Automatically start next solo run after Game Over (resumes saved runs safely) |
